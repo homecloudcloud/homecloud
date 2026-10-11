@@ -26,22 +26,22 @@ export class AuthSessionService {
   constructor() {}
 
   set(username: string, permissions: Permissions): void {
-    sessionStorage.setItem('username', username);
-    sessionStorage.setItem('permissions', Permissions.toJSON(permissions));
+    localStorage.setItem('username', username);
+    localStorage.setItem('permissions', Permissions.toJSON(permissions));
   }
 
   getUsername(): string | null {
-    return sessionStorage.getItem('username');
+    return localStorage.getItem('username');
   }
 
   getPermissions(): Permissions {
-    const item = sessionStorage.getItem('permissions') || '{}';
+    const item = localStorage.getItem('permissions') || '{}';
     return Permissions.fromJSON(item);
   }
 
   revoke(): void {
-    sessionStorage.removeItem('username');
-    sessionStorage.removeItem('permissions');
+    localStorage.removeItem('username');
+    localStorage.removeItem('permissions');
   }
 
   hasAdminRole(): boolean {

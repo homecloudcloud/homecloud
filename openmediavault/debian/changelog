@@ -1,3 +1,7 @@
+openmediavault (7.1.0-23) stable; urgency=med
+  * Added hostname change page.
+ -- Libernest Technologies <support@homecloud.cloud>  Wed, 26 Aug 2026 15:30:00 +0530
+
 openmediavault (7.1.0-22) stable; urgency=med
   * Paperless-ngx install script fix for new env file.
  -- Libernest Technologies <support@homecloud.cloud>  Mon, 27 Jul 2026 15:30:00 +0530
@@ -3971,7 +3975,7 @@ openmediavault (2.0.14) stable; urgency=low
     See https://code.google.com/p/chromium/issues/detail?id=489875.
   * Add support to create/import SSL certificates. This feature can be
     used by plugins.
-  * Improve ShareMgmt::setFileACL RPC to support a large number of
+  * Improve %::setFileACL RPC to support a large number of
     users/groups.
 
  -- Volker Theile <volker.theile@openmediavault.org>  Wed, 10 Jun 2015 03:14:11 +0200

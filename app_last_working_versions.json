@@ -5,7 +5,7 @@
     "jellyfin": "v10.11.0-rc5",
     "vaultwarden": "1.37.0",
     "traefik": "v3.5.0-rc1",
-    "duplicati": "v2.3.0.4",
+    "duplicati": "v2.4.0.1",
     "urbackup": "v2.5.x",
     "linshare": "v6.5.0",
     "juicefs": "v1.3.1"

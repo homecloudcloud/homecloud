@@ -10,6 +10,7 @@ import { FirewallRuleInet6DatatablePageComponent } from '~/app/pages/advancedset
 import { FirewallRuleTabsPageComponent } from '~/app/pages/advancedsettings/firewall/rules/firewall-rule-tabs-page.component';
 import { SshFormPageComponent } from '~/app/pages/advancedsettings/ssh/ssh-form-page.component';
 import { ResetComponent } from '~/app/pages/advancedsettings/reset/reset-page.component';
+import { HostnameFormPageComponent } from '~/app/pages/advancedsettings/hostname/hostname-form-page.component';
 import { IsDirtyGuardService } from '~/app/shared/services/is-dirty-guard.service';
 import { AdvancedsettingsMainPageComponent } from './advancedsettings-main-page.component';
 
@@ -92,6 +93,16 @@ const routes: Routes = [
       title: gettext('Reset'),
       editing: true,
       notificationTitle: gettext('Homecloud reset.')
+    }
+  },
+  {
+    path: 'hostname',
+    component: HostnameFormPageComponent,
+    canDeactivate: [IsDirtyGuardService],
+    data: {
+      title: gettext('Hostname'),
+      editing: true,
+      notificationTitle: gettext('Updated hostname settings.')
     }
   }
 ];

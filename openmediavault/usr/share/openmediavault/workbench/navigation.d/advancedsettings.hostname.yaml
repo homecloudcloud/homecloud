@@ -1,0 +1,8 @@
+version: "1.0"
+type: navigation-item
+data:
+  path: "advancedsettings.hostname"
+  position: 50
+  text: _("Hostname")
+  icon: server
+  url: "/advancedsettings/hostname"

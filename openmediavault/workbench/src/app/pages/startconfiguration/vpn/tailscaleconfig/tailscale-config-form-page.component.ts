@@ -23,8 +23,6 @@ import { BaseFormPageComponent } from '~/app/pages/base-page-component';
 import { ViewEncapsulation } from '@angular/core';
 import { RpcService } from '~/app/shared/services/rpc.service';
 import { DomSanitizer,SafeHtml } from '@angular/platform-browser';
-import { ModalDialogComponent } from '~/app/shared/components/modal-dialog/modal-dialog.component';
-import { DialogService } from '~/app/shared/services/dialog.service';
 import { AuthSessionService } from '~/app/shared/services/auth-session.service';
 
 
@@ -51,7 +49,7 @@ export class TailscaleConfigFormPageComponent extends BaseFormPageComponent {
                       <p>
                         ✅ <strong>If VPN status is <em>Up</em>, no action is required.</strong>
                       </p>`;
-  private licenseTermsRead:boolean = false; // Flag to track if license terms are read
+
   private tailscaleTermsVersion:string='';
   private tailscaleTermsArray:any = [];
   public config: FormPageConfig = {
@@ -221,7 +219,7 @@ export class TailscaleConfigFormPageComponent extends BaseFormPageComponent {
             type: 'checkbox',
             name: 'vpntermsFlag',
            // hint: gettext('You must agree to Tailscale terms to use this service.'),
-            label: gettext(`I confirm that I have read the tailscale terms <a onclick="window.onVpnTermsClicked()" class="plainLink" href="/#/startconfiguration/vpn/terms">here</a> and agree to that`),
+            label: gettext(`I confirm that I have read the tailscale terms <a onclick="window.onVpnTermsClicked()" class="plainLink" href="/#/startconfiguration/vpn/terms" target="_blank">here</a> and agree to that`),
             autofocus: true,
             validators: {
               required: true
@@ -298,7 +296,6 @@ export class TailscaleConfigFormPageComponent extends BaseFormPageComponent {
 
   constructor(private sanitizer: DomSanitizer,
                 private rpcService: RpcService,
-                private dialogService: DialogService,
                 private authSessionService: AuthSessionService) 
   {
     super();
@@ -319,57 +316,16 @@ export class TailscaleConfigFormPageComponent extends BaseFormPageComponent {
     this.fetchStatusAndUpdateFields();  //get hostname value and update in link
      // Make the function globally accessible
     (window as any).onVpnTermsClicked = this.onVpnTermsClicked.bind(this);
-     // Check if terms have been read before
-    this.licenseTermsRead = localStorage.getItem('tailscaleTermsRead') === 'true';
-    //console.log('terms read',this.licenseTermsRead);
-    // Restore form values from localStorage
-    const clientId = localStorage.getItem('tailscale_clientid');
-    const clientSecret = localStorage.getItem('tailscale_clientsecret');
-    const tailnetName = localStorage.getItem('tailscale_tailnetname');
-    // Update the form fields if values exist
-    if (clientId) {
-      const clientIdField = this.config.fields[4].fields.find(field => field.name === 'clientid');
-      if (clientIdField) clientIdField.value = clientId;
-    }
-    
-    if (clientSecret) {
-      const clientSecretField = this.config.fields[4].fields.find(field => field.name === 'clientsecret');
-      if (clientSecretField) clientSecretField.value = clientSecret;
-    }
-    
-    if (tailnetName) {
-      const tailnetNameField = this.config.fields[4].fields.find(field => field.name === 'tailnetname');
-      if (tailnetNameField) tailnetNameField.value = tailnetName;
-    }
 
     // Update the checkbox field's validators
     const checkboxField = this.config.fields[4].fields.find(field => field.name === 'vpntermsFlag');
     if (checkboxField) {
-      // Remove the custom validator if terms have been read
-      if (this.licenseTermsRead) {
-        checkboxField.validators = {
-          required: true
-        };
-        this.buildTailscaleTermsArray(); // Build the Tailscale terms array
-        this.config.buttons[0].execute.taskDialog.config.request.params.tailscaleTermsData = this.tailscaleTermsArray; // Update the request params with the terms array
-      } else {
-        // Add a validator that prevents checking if terms haven't been read
-        checkboxField.validators = {
-          required: true,
-          custom: [
-            {
-              constraint: {
-                operator: 'eq',
-                arg0: { value: false },  // Always validate to false if terms not read
-                arg1: true
-              },
-              errorData: gettext('You must read the Tailscale terms before agreeing to them.')
-            }
-          ]
-        };
-      }
+      checkboxField.validators = {
+        required: true
+      };
+      this.buildTailscaleTermsArray(); // Build the Tailscale terms array
+      this.config.buttons[0].execute.taskDialog.config.request.params.tailscaleTermsData = this.tailscaleTermsArray; // Update the request params with the terms array
     }
-    
   }
   
   fetchStatusAndUpdateFields(): void {
@@ -421,7 +377,6 @@ export class TailscaleConfigFormPageComponent extends BaseFormPageComponent {
     setTimeout(() => {
       this.checkInternetStatus();
       this.addcheckboxListener(); // Add listener for checkbox
-      this.addInputChangeListeners(); // Add listeners for input changes
       // Select all paragraph elements 
       const paragraphs = document.querySelectorAll('omv-tailscale-startconfig-page .omv-form-container .omv-form-paragraph');
       const checkboxLabel=document.querySelector('omv-tailscale-startconfig-page .omv-form-container omv-form-checkbox .mat-checkbox-label');
@@ -500,65 +455,11 @@ export class TailscaleConfigFormPageComponent extends BaseFormPageComponent {
           const target = event.target as HTMLInputElement;
   
           if(target.checked){
-  
-            if(!this.licenseTermsRead) {
-              
-              // Show dialog
-              this.dialogService.open(ModalDialogComponent, {
-                data: {
-                  template: 'information',
-                  title: gettext('Click on the link and read the tailscale terms'),
-                  message: gettext('You must read the Tailscale terms before agreeing to them.')
-                }
-              });
-              tailscaleButton.classList.add('mat-button-disabled'); //disable if terms not read
-              
-            }
-            else{
-              tailscaleButton.classList.remove('mat-button-disabled'); //enable if checkbox checked and terms read
-            }
-  
+            tailscaleButton.classList.remove('mat-button-disabled'); //enable if checkbox checked
           }
           else{
             tailscaleButton.classList.add('mat-button-disabled'); //disable if checkbox not checked
           }
-                  
-      
-        });
-      }
-    }
-    
-  
-    addInputChangeListeners() {
-    
-      // Get the input elements by position
-      const textInputs = document.querySelectorAll('omv-tailscale-startconfig-page .omv-form-container omv-form-text-input');
-      
-      // Client ID is the first text input (index 0)
-      const clientIdInput = textInputs[0]?.querySelector('input') as HTMLInputElement;
-      
-      // Client Secret is the second text input (index 1)
-      const clientSecretInput = textInputs[1]?.querySelector('input') as HTMLInputElement;
-      
-      // Tailnet Name is the third text input (index 2)
-      const tailnetNameInput = textInputs[2]?.querySelector('input') as HTMLInputElement;
-  
-      // Add change and input event listeners to save values as they change
-      if (clientIdInput) {
-        clientIdInput.addEventListener('change', () => {
-          localStorage.setItem('tailscale_clientid', clientIdInput.value);
-        });
-      }
-      
-      if (clientSecretInput) {
-        clientSecretInput.addEventListener('change', () => {
-          localStorage.setItem('tailscale_clientsecret', clientSecretInput.value);
-        });
-      }
-      
-      if (tailnetNameInput) {
-        tailnetNameInput.addEventListener('change', () => {
-          localStorage.setItem('tailscale_tailnetname', tailnetNameInput.value);
         });
       }
     }
@@ -569,13 +470,11 @@ export class TailscaleConfigFormPageComponent extends BaseFormPageComponent {
   
     onVpnTermsClicked(){
     
-      this.licenseTermsRead = true; // Set the flag to true when terms are read
       // Save to localStorage
       localStorage.setItem('tailscaleTermsRead', 'true');
       // Update the checkbox field's validators
       const checkboxField = this.config.fields[4].fields.find(field => field.name === 'vpntermsFlag');
       if (checkboxField) {
-        // Remove the custom validator now that terms have been read
         checkboxField.validators = {
           required: true
         };

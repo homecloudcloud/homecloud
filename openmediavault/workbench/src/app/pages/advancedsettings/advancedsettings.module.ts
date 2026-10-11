@@ -8,6 +8,7 @@ import { SharedModule } from '~/app/shared/shared.module';
 import { FirewallRuleFormPageComponent } from '~/app/pages/advancedsettings/firewall/rules/firewall-rule-form-page.component';
 import { SshFormPageComponent } from '~/app/pages/advancedsettings/ssh/ssh-form-page.component';
 import { ResetComponent } from '~/app/pages/advancedsettings/reset/reset-page.component';
+import { HostnameFormPageComponent } from '~/app/pages/advancedsettings/hostname/hostname-form-page.component';
 import { FirewallRuleInetDatatablePageComponent } from '~/app/pages/advancedsettings/firewall/rules/firewall-rule-inet-datatable-page.component';
 import { FirewallRuleInet6DatatablePageComponent } from '~/app/pages/advancedsettings/firewall/rules/firewall-rule-inet6-datatable-page.component';
 import { FirewallRuleTabsPageComponent } from '~/app/pages/advancedsettings/firewall/rules/firewall-rule-tabs-page.component';
@@ -23,7 +24,8 @@ import { AdvancedsettingsMainPageComponent } from './advancedsettings-main-page.
     FirewallRuleInet6DatatablePageComponent,
     SshFormPageComponent,
     AdvancedsettingsMainPageComponent,
-    ResetComponent
+    ResetComponent,
+    HostnameFormPageComponent
   ],
   imports: [
     CommonModule,

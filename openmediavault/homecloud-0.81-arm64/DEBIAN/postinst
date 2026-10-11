@@ -76,7 +76,7 @@ for svc in openmediavault-engined.service \
            init-display.service; do
     systemctl enable "$svc"
     systemctl unmask "$svc"
-    systemctl restart "$svc"
+    #systemctl restart "$svc" # if update applied via web console this causes disconnection.
 done
 
 chmod a-x /etc/apt/update-pre-invoke.d/README 2>/dev/null || true
