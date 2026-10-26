@@ -39,7 +39,7 @@ cp -f /etc/duplicati/service_watcher.sh /var/lib/duplicati/shared/service_watche
 cp -f /etc/duplicati/duplicati_backup_hook_urbackup_pre.sh /var/lib/duplicati/shared/duplicati_backup_hook_urbackup_pre.sh || true
 cp -f /etc/duplicati/duplicati_backup_hook_urbackup_post.sh /var/lib/duplicati/shared/duplicati_backup_hook_urbackup_post.sh || true
 cp -f /etc/duplicati/duplicati_backup_hook_urbackup_snapshot_pre.sh /var/lib/duplicati/shared/duplicati_backup_hook_urbackup_snapshot_pre.sh || true
-cp -f /etc/traefik/traefik.yaml /etc/traefik/traefik.yaml || true
+#cp -f /etc/traefik/traefik.yaml /etc/traefik/traefik.yaml || true
 
 # Copy systemd-udevd.service to /etc/systemd/system
 if [ -f /etc/homecloud/systemd-udevd.service ]; then
@@ -78,6 +78,7 @@ for svc in openmediavault-engined.service \
     systemctl unmask "$svc"
     #systemctl restart "$svc" # if update applied via web console this causes disconnection.
 done
+
 
 chmod a-x /etc/apt/update-pre-invoke.d/README 2>/dev/null || true
 chmod a-x /etc/apt/update-post-invoke.d/README 2>/dev/null || true
@@ -183,6 +184,7 @@ systemctl enable security-updates.service || true
 systemd-run --unit=security-updates-run --no-block /sbin/homecloud-security-updates.sh
 
 # Migrate tailscale certificates if needed
+
 if [ -f /sbin/migrate_tailscale_certs.py ]; then
     chmod +x /sbin/migrate_tailscale_certs.py
     echo "Starting tailscale certificate migration..."
@@ -197,5 +199,8 @@ for dir in /etc/apt/post-invoke.d /etc/apt/pre-invoke.d /etc/apt/apt.conf.d; do
         find "$dir" -type f ! -executable ! -name "*.conf" -delete 2>/dev/null || true
     fi
 done
+
+systemctl restart oled-display-disk.service
+systemctl restart watchdog-eye.service
 
 exit 0

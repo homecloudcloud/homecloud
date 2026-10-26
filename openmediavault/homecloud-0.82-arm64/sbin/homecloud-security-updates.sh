@@ -30,8 +30,13 @@ echo ">>> Starting Homecloud security updates script..."
         echo ">>> Updating package lists..."
         apt-get update -qq || true
 
-        echo ">>> Installing all available security updates..."
-        apt-get -y upgrade || true
+        echo ">>> Recovering interrupted dpkg configuration..."
+        if dpkg --configure -a; then
+            echo ">>> Installing all available security updates..."
+            apt-get -y upgrade || true
+        else
+            echo ">>> WARNING: dpkg recovery failed; skipping security upgrade."
+        fi
 
         echo ">>> Restoring original sources.list..."
         cp "$DEFAULT_LIST" /etc/apt/sources.list || true

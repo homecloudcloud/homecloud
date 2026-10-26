@@ -1,3 +1,8 @@
+homecloud (0.82) stable; urgency=medium
+
+  * Fix for Virtual Appliance to ignore /dev/sdx devices mounted as root(/) on non-RPI systems for container YAML files.
+  * Updates to security updates script to recover from power interruptions during updates installation.
+
 homecloud (0.81) stable; urgency=medium
 
   * Install script updated to not restart services as it caused webconsole to disconnect.

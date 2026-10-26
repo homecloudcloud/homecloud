@@ -504,34 +504,72 @@ def get_tailscale_hostname():
         print(f"An unexpected error occurred: {e}")
     return None
 
-def getmountpoints():  # return all mountpoints of sd* disks
-  try:
-    # Check system architecture
-    arch = platform.machine().lower()
-    is_x86 = arch in ['x86_64', 'amd64', 'x86']
-
-    df_output = subprocess.check_output(['df', '-h']).decode('utf-8')
-    lines = df_output.strip().split('\n')
-    # Remove the header
-    lines = lines[1:]
-
-    disk_mountpoints = []
-    for mount in lines:
-      if not mount.strip():
-        continue
-      fields = mount.split()
-      device = fields[0]
-      mountpoint = fields[5]
-
-      if device.startswith('/dev/sd'):
-        # If architecture is x86/amd64/x86 and mount point is root '/', skip it
-        if is_x86 and mountpoint == '/':
-          continue
-        disk_mountpoints.append(mountpoint)
-
-    return disk_mountpoints
-  except Exception:
-    return None
+def get_hostname():
+    try:
+        # Check if tailscaled service is running
+        if (check_service_status("tailscaled.service") == "Up"):
+            hostname = get_tailscale_hostname()
+        else:
+            # Check system architecture
+            arch = platform.machine().lower()
+            
+            # For x86/amd64/x64 systems, use hostname
+            if arch in ['x86_64', 'amd64', 'x86']:
+                hostname = socket.gethostname()
+            else:
+                # For ARM/Raspberry Pi, use existing IP logic
+                ip_address = None
+                
+                # Method 1: Using 'ip' command
+                try:
+                    cmd = "ip route get 1 | awk '{print $(NF-2);exit}'"
+                    ip_address = subprocess.check_output(cmd, shell=True, text=True).strip()
+                    if not ip_address:
+                        raise Exception("Invalid IP")
+                except:
+                    # Method 2: Using network interfaces
+                    try:
+                        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+                        s.connect(('10.255.255.255', 1))
+                        ip_address = s.getsockname()[0]
+                        s.close()
+                    except:
+                        # Method 3: Check for wireless hotspot IP (master mode)
+                        try:
+                            cmd = "ip addr show wlan0 | grep 'inet ' | awk '{print $2}' | cut -d/ -f1"
+                            ip_address = subprocess.check_output(cmd, shell=True, text=True).strip()
+                            
+                            if ip_address:
+                                if ip_address.startswith('172.31.1.'):
+                                    print(f"Found hotspot IP: {ip_address}")
+                                else:
+                                    print(f"Found wlan0 IP: {ip_address}")
+                            else:
+                                raise Exception("No valid IP on wlan0")
+                        except Exception as e:
+                            print(f"Error getting wlan0 IP: {e}")
+                            # Method 4: Try to get any interface IP
+                            try:
+                                interfaces = get_interface_ip_addresses()
+                                if interfaces and len(interfaces) > 0:
+                                    for ip in interfaces:
+                                        if ip != '127.0.0.1':
+                                            ip_address = ip
+                                            break
+                                    else:
+                                        ip_address = '127.0.0.1'
+                                else:
+                                    ip_address = '127.0.0.1'
+                            except:
+                                ip_address = '127.0.0.1'
+                
+                hostname = ip_address
+            
+        if hostname.endswith('.'):
+            return hostname[:-1]
+        return hostname
+    except:
+        return "Unable to get hostname"
 
 def get_user_uid_gid(username):
     try:
@@ -671,33 +709,34 @@ def get_system_timezone():
         return "Asia/Kolkata"
 
 
-def getmountpoints(): #return all mountpoints of sd* disks
-    try:
-       # print(f"IN GETMOUNTPOINTS")
-        df_output = subprocess.check_output(['df', '-h']).decode('utf-8')
-        lines = df_output.strip().split('\n')
-        #print(f"lines: {lines}")
-        # Remove the header
-        lines = lines[1:]
+def getmountpoints():  # return all mountpoints of sd* disks
+  try:
+    # Check system architecture
+    arch = platform.machine().lower()
+    is_x86 = arch in ['x86_64', 'amd64', 'x86']
 
+    df_output = subprocess.check_output(['df', '-h']).decode('utf-8')
+    lines = df_output.strip().split('\n')
+    # Remove the header
+    lines = lines[1:]
 
-        disk_mountpoints = []
-        for mount in lines:
-            #print(f"mount: {mount}")
-            fields = mount.split()
-            #print(f"fields: {fields}")
-            device = fields[0]
-            #print(f"device: {device}")
-            mountpoint = fields[5]
-            if device.startswith("/dev/sd"):
-                disk_mountpoints.append(mountpoint)
+    disk_mountpoints = []
+    for mount in lines:
+      if not mount.strip():
+        continue
+      fields = mount.split()
+      device = fields[0]
+      mountpoint = fields[5]
 
-            #if device.startswith("/dev/nvme0n1p3"): #internal disk partition 3 to be mounted as internal storage at directory internal storage
-            #    disk_mountpoints.append(f'{mountpoint}/{name_of_internal_storage_share}')
-       # print(f"DISKMOUNTS is {disk_mountpoints}")
-        return disk_mountpoints
-    except:
-        return None
+      if device.startswith('/dev/sd'):
+        # If architecture is x86/amd64/x86 and mount point is root '/', skip it
+        if is_x86 and mountpoint == '/':
+          continue
+        disk_mountpoints.append(mountpoint)
+
+    return disk_mountpoints
+  except Exception:
+    return None
 
 def get_disk_model_from_mountpoint(mount_point):
     try:

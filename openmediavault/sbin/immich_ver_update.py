@@ -9,6 +9,7 @@ import argparse
 from pathlib import Path
 import shutil
 from datetime import datetime
+import time
 import yaml
 import urllib3
 
@@ -238,26 +239,81 @@ def check_internet_connectivity():
     except Exception:
         return False
 
-def run_docker_pull():
-    """Run docker compose pull with live output"""
+def start_immich_service():
+    """Enable, unmask and start immich service"""
+    print_status("Enabling and starting immich service...")
     try:
-        process = subprocess.Popen(
-            "cd /etc/immich && docker compose pull",
-            shell=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            universal_newlines=True
-        )
-        
-        # Print output in real-time
-        for line in process.stdout:
-            print(line.rstrip(), flush=True)
-            
-        process.wait()
-        return process.returncode == 0
+        # Enable the service
+        subprocess.run(['systemctl', 'enable', 'immich.service'], check=False)
+        # Unmask the service
+        subprocess.run(['systemctl', 'unmask', 'immich.service'], check=False)
+        # Start the service
+        subprocess.run(['systemctl', 'start', 'immich.service'], check=True)
+        print_status("Immich service started successfully")
+        return True
     except Exception as e:
-        print_status(f"Docker pull failed: {str(e)}", error=True)
+        print_status(f"Warning: Issue with service operations: {str(e)}", error=True)
         return False
+
+def rollback_configuration(current_version):
+    """Revert configuration files to previous version"""
+    print_status(f"Reverting configuration to previous version ({current_version})...")
+    reverted = False
+
+    compose_backup = f'/etc/immich/docker-compose.yml.{current_version}'
+    if os.path.exists(compose_backup):
+        shutil.copy2(compose_backup, '/etc/immich/docker-compose.yml')
+        print_status(f"Reverted docker-compose.yml from {compose_backup}")
+        reverted = True
+    else:
+        print_status(f"Warning: Backup file {compose_backup} not found", error=True)
+
+    env_backup = f'/etc/immich/.env.{current_version}'
+    if os.path.exists(env_backup):
+        shutil.copy2(env_backup, '/etc/immich/.env')
+        print_status(f"Reverted .env from {env_backup}")
+        reverted = True
+    else:
+        print_status(f"Warning: Backup file {env_backup} not found", error=True)
+
+    return reverted
+
+def run_docker_pull(max_retries=3, retry_delay=10):
+    """Run docker compose pull with live output and retry on failure"""
+    total_attempts = max_retries + 1
+    for attempt in range(1, total_attempts + 1):
+        try:
+            if attempt == 1:
+                print_status("Pulling latest Docker images...")
+            else:
+                print_status(f"Retrying Docker pull (retry {attempt - 1}/{max_retries})...")
+
+            process = subprocess.Popen(
+                "cd /etc/immich && docker compose pull",
+                shell=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                universal_newlines=True
+            )
+
+            # Print output in real-time
+            for line in process.stdout:
+                print(line.rstrip(), flush=True)
+
+            process.wait()
+            if process.returncode == 0:
+                print_status("Docker images pulled successfully")
+                return True
+            else:
+                print_status(f"Docker pull attempt {attempt} failed with exit code {process.returncode}", error=True)
+        except Exception as e:
+            print_status(f"Docker pull attempt {attempt} failed: {str(e)}", error=True)
+
+        if attempt < total_attempts:
+            print_status(f"Waiting {retry_delay} seconds before retrying...")
+            time.sleep(retry_delay)
+
+    return False
 
 def main():
     # Parse command line arguments
@@ -265,6 +321,7 @@ def main():
     parser.add_argument('version', help='Version to deploy/update')
     args = parser.parse_args()
     target_version = args.version
+    current_version = None
     current_version_tbr = 0
     old_images = {}
 
@@ -417,12 +474,14 @@ def main():
             print_status("Failed to update version in .env", error=True)
             sys.exit(1)
 
-        # Pull latest images
-        print_status("Pulling latest Docker images...")
-        if not run_docker_pull():
-            print_status("Failed to pull Docker images", error=True)
+        # Pull latest images with retries
+        if not run_docker_pull(max_retries=3, retry_delay=10):
+            print_status("Failed to pull Docker images after retries", error=True)
+            if not is_fresh and current_version:
+                rollback_configuration(current_version)
+                print_status("Restarting immich service with previous configuration...")
+                start_immich_service()
             sys.exit(1)
-        
 
         try:
             response = requests.post(
@@ -436,17 +495,7 @@ def main():
             print(f"Warning: Failed to setup firewall: {str(e)}")
 
         # Enable, unmask and start service
-        print_status("Enabling and starting immich service...")
-        try:
-            # Enable the service
-            subprocess.run(['systemctl', 'enable', 'immich.service'], check=False)
-            # Unmask the service
-            subprocess.run(['systemctl', 'unmask', 'immich.service'], check=False)
-            # Start the service
-            subprocess.run(['systemctl', 'start', 'immich.service'], check=True)
-        except Exception as e:
-            print_status(f"Warning: Issue with service operations: {str(e)}", error=True)
-            # Continue execution despite errors
+        start_immich_service()
 
          # Remove old images if this was an update
         if old_images:
